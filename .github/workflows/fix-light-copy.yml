@@ -1,0 +1,44 @@
+name: fix-light-page-size
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fix the size line and the story count
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+import io
+p = "light/index.html"
+s = io.open(p, encoding="utf-8").read()
+subs = [
+    ("أندرويد · 76 ميجا · التطبيق بيتثبت على الموبايل على طول",
+     "أندرويد · ٢٣ ميجا · التطبيق بيتثبت على الموبايل على طول"),
+    ('<span class="num">٢٤</span>', '<span class="num">٣٢</span>'),
+]
+for old, new in subs:
+    n = s.count(old)
+    print("matches", n, repr(old[:40]))
+    assert n == 1, "expected exactly one match"
+    s = s.replace(old, new)
+io.open(p, "w", encoding="utf-8").write(s)
+print("done")
+PY
+          git diff --stat
+          git diff | grep -E "^[-+]" | grep -vE "^(---|\+\+\+)" || true
+      - name: Commit and remove this workflow
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/fix-light-copy.yml
+          git add light/index.html
+          git commit -m "light page: 23 MB download line, 32 stories"
+          git push
