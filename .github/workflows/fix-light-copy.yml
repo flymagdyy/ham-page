@@ -14,25 +14,17 @@ jobs:
       - name: Fix the size line and the story count
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-import io
-p = "light/index.html"
-s = io.open(p, encoding="utf-8").read()
-subs = [
-    ("أندرويد · 76 ميجا · التطبيق بيتثبت على الموبايل على طول",
-     "أندرويد · ٢٣ ميجا · التطبيق بيتثبت على الموبايل على طول"),
-    ('<span class="num">٢٤</span>', '<span class="num">٣٢</span>'),
-]
-for old, new in subs:
-    n = s.count(old)
-    print("matches", n, repr(old[:40]))
-    assert n == 1, "expected exactly one match"
-    s = s.replace(old, new)
-io.open(p, "w", encoding="utf-8").write(s)
-print("done")
-PY
+          OLD_SIZE="أندرويد · 76 ميجا · التطبيق بيتثبت على الموبايل على طول"
+          NEW_SIZE="أندرويد · ٢٣ ميجا · التطبيق بيتثبت على الموبايل على طول"
+          echo "size matches: $(grep -c "$OLD_SIZE" light/index.html)"
+          test "$(grep -c "$OLD_SIZE" light/index.html)" = "1"
+          sed -i "s|$OLD_SIZE|$NEW_SIZE|g" light/index.html
+          echo "stories matches: $(grep -c '<span class="num">٢٤</span>' light/index.html)"
+          test "$(grep -c '<span class="num">٢٤</span>' light/index.html)" = "1"
+          sed -i 's|<span class="num">٢٤</span>|<span class="num">٣٢</span>|g' light/index.html
+          grep -n "ميجا" light/index.html
+          grep -n 'class="num"' light/index.html
           git diff --stat
-          git diff | grep -E "^[-+]" | grep -vE "^(---|\+\+\+)" || true
       - name: Commit and remove this workflow
         run: |
           set -euo pipefail
