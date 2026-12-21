@@ -1,0 +1,31 @@
+name: point-light-page-to-new-build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Point the download button at the new build
+        run: |
+          set -euo pipefail
+          OLD="https://github.com/flymagdyy/ham-test/releases/download/free2-v1.2/ham-free2-1.2.apk"
+          NEW="https://github.com/flymagdyy/ham-test/releases/download/ham-fly-v1.0/ham-fly-1.0-arm64.apk"
+          grep -c "$OLD" light/index.html
+          sed -i "s|$OLD|$NEW|g" light/index.html
+          grep -n "ham-fly-v1.0" light/index.html
+          git diff --stat
+      - name: Commit and remove this workflow
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/edit-light.yml
+          git add light/index.html
+          git commit -m "light page: download button points at حم النسخة الحديثة (ham-fly-v1.0)"
+          git push
